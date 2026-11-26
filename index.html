@@ -55,6 +55,7 @@ td.m{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:now
 tr.go{cursor:pointer} tr.go:hover td{background:var(--stage)}
 tr.go:focus-visible td{outline:2px solid var(--accent)}
 .note{font-size:13px;color:var(--ink-2);border-top:1px solid var(--rule);padding-top:12px}
+.tour video{width:100%;height:auto;aspect-ratio:16/9;display:block;background:#0e1418}
 .renders{display:grid;gap:14px}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
@@ -74,6 +75,10 @@ tr.go:focus-visible td{outline:2px solid var(--accent)}
     <h1>Ground and first floor, in 3D</h1>
     <p>How the house in the consultant's drawings would look once built and furnished: both floors from above, the street view, and the main rooms at eye level. An interactive block model at true sizes is further down.</p>
   </header>
+
+  <section class="tour" aria-label="House tour video">
+    <figure class="shot"><video controls preload="metadata" playsinline poster="web/tour/poster.jpg" src="web/tour/house-tour-hi.mp4"></video><figcaption><b>House tour</b> · about 1½ minutes, Hindi narration · road view, both floors from above, porch, living/dining, kitchen, drawing room and master bedroom</figcaption></figure>
+  </section>
 
   <section class="renders" aria-label="Realistic views">
     <div class="pair">
