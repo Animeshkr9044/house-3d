@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>html{color-scheme:light dark}body{margin:0;font-size:14px}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Akhri House 3D</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: model viewer first (toolbar over a full-width stage), then a two-column room schedule per floor. */
+:root{
+  --paper:#f3f4f1; --sheet:#ffffff; --ink:#1d2a33; --ink-2:#56646d; --rule:#d6dbd7;
+  --accent:#b9741c; --stage:#e7ebe8; --btn:#ffffff; --btn-on:#1d2a33; --btn-on-ink:#ffffff;
+  --f-disp:"Archivo",system-ui,sans-serif; --f-body:"Instrument Sans",system-ui,sans-serif; --f-mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#12181c; --sheet:#182026; --ink:#e3e8ea; --ink-2:#9aa8b0; --rule:#2c3840;
+  --accent:#e0a453; --stage:#1c252b; --btn:#1f2a31; --btn-on:#e3e8ea; --btn-on-ink:#12181c; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#12181c; --sheet:#182026; --ink:#e3e8ea; --ink-2:#9aa8b0; --rule:#2c3840;
+  --accent:#e0a453; --stage:#1c252b; --btn:#1f2a31; --btn-on:#e3e8ea; --btn-on-ink:#12181c; color-scheme:dark}
+body{background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 56px;display:grid;gap:18px}
+h1,h2,h3{font-family:var(--f-disp);margin:0;line-height:1.15;text-wrap:balance}
+h1{font-size:clamp(26px,3.6vw,36px);font-weight:800}
+h2{font-size:18px}
+p{margin:0;max-width:70ch;color:var(--ink-2)}
+.eyebrow{font-family:var(--f-mono);font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
+.head{display:grid;gap:8px}
+.viewer{border:1.5px solid var(--ink);background:var(--sheet);display:grid}
+.bar{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--rule)}
+.seg{display:inline-flex;border:1px solid var(--ink-2);border-radius:4px;overflow:hidden}
+.seg button{font:600 13px var(--f-body);background:var(--btn);color:var(--ink);border:0;border-right:1px solid var(--rule);padding:7px 12px;cursor:pointer}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:var(--btn-on);color:var(--btn-on-ink)}
+.seg button:focus-visible,.tog input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tog{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;cursor:pointer;user-select:none}
+.tog input{accent-color:var(--accent);width:16px;height:16px}
+.lbl{font-family:var(--f-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
+#stage{position:relative;width:100%;height:min(72vh,720px);min-height:420px;background:var(--stage);touch-action:none}
+#stage canvas{display:block;width:100%;height:100%}
+.hint{position:absolute;left:12px;bottom:10px;font-size:12px;color:var(--ink-2);background:color-mix(in srgb,var(--sheet) 80%,transparent);padding:4px 8px;border-radius:3px;pointer-events:none}
+.err{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;color:var(--ink-2)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--ink-2);padding:10px 12px;border-top:1px solid var(--rule)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:14px;height:10px;border:1px solid var(--ink-2);display:inline-block}
+.rooms{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.card{border:1px solid var(--rule);background:var(--sheet);padding:14px 16px;display:grid;gap:8px;min-width:0;align-content:start}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+td,th{text-align:left;padding:5px 6px;border-bottom:1px solid var(--rule)}
+th{font-family:var(--f-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2);font-weight:500}
+td.m{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.go{cursor:pointer} tr.go:hover td{background:var(--stage)}
+tr.go:focus-visible td{outline:2px solid var(--accent)}
+.note{font-size:13px;color:var(--ink-2);border-top:1px solid var(--rule);padding-top:12px}
+.renders{display:grid;gap:14px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.shot{margin:0;background:var(--sheet);border:1px solid var(--rule);display:grid;min-width:0;align-content:start}
+.shot img{width:100%;height:auto;display:block}
+.shot figcaption{font-size:13px;color:var(--ink-2);padding:9px 12px;line-height:1.45}
+.shot figcaption b{color:var(--ink);font-weight:600}
+.note-card{align-content:center;background:var(--stage)}
+@media (max-width:820px){.rooms,.pair,.grid3{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="head">
+    <div class="eyebrow">3D model · from consultant drawings S-4-01 · 24 &amp; 26 Nov 2026</div>
+    <h1>Ground and first floor, in 3D</h1>
+    <p>How the house in the consultant's drawings would look once built and furnished: both floors from above, the street view, and the main rooms at eye level. An interactive block model at true sizes is further down.</p>
+  </header>
+
+  <section class="renders" aria-label="Realistic views">
+    <div class="pair">
+      <figure class="shot tall"><img src="web/r3d/ground-3d.jpg" alt="3D cutaway of the ground floor: porch with two cars and a motorbike, verandah, staircase, living and dining, two bedrooms, kitchen and toilets" loading="eager"><figcaption><b>Ground floor</b> · porch for 2 cars + bike, verandah, stair on the right, then living/dining, two bedrooms, kitchen and two toilets at the back</figcaption></figure>
+      <figure class="shot tall"><img src="web/r3d/first-3d.jpg" alt="3D cutaway of the first floor: front and side balconies, two front bedrooms, drawing room, passage, rear living, bedrooms and kitchen" loading="eager"><figcaption><b>First floor</b> · balcony across the front and down the left side, two front bedrooms, drawing room, central passage, then the same rear rooms as below</figcaption></figure>
+    </div>
+    <figure class="shot"><img src="web/r3d/exterior.jpg" alt="Street view of the two-storey house with car porch, gate and glass-railed balcony" loading="lazy"><figcaption><b>From the road</b> · open car porch under the first floor, 15′ gate, 4′ balcony above</figcaption></figure>
+    <div class="grid3">
+      <figure class="shot"><img src="web/r3d/porch.jpg" alt="Car porch with two cars and a motorbike, verandah chairs and main door behind, stair on the right" loading="lazy"><figcaption><b>Porch and verandah</b> · 33′-7½″ × 22′-9½″</figcaption></figure>
+      <figure class="shot"><img src="web/r3d/living.jpg" alt="Ground floor living and dining room with dining table and sofa" loading="lazy"><figcaption><b>Living / dining</b> · 11′-9″ × 16′-0″</figcaption></figure>
+      <figure class="shot"><img src="web/r3d/kitchen.jpg" alt="Kitchen with L-shaped granite counter, upper cabinets and open shelves" loading="lazy"><figcaption><b>Kitchen</b> · 13′ × 9′, L-counter with upper shelves</figcaption></figure>
+      <figure class="shot"><img src="web/r3d/drawing.jpg" alt="First floor drawing room with L-shaped sofa and TV wall with shelves" loading="lazy"><figcaption><b>Drawing room</b> · 13′-7″ × 15′-8″</figcaption></figure>
+      <figure class="shot"><img src="web/r3d/master.jpg" alt="Master bedroom with king bed and a sliding wardrobe opened to show shelves and hanging space" loading="lazy"><figcaption><b>Master bedroom</b> · 12′ × 15′, full-height wardrobe with shelves and loft</figcaption></figure>
+      <figure class="shot note-card"><figcaption><b>How these were made</b> · Each picture was generated from the consultant's floor plan PDF, which was given to the image model as the reference. The two floor views follow the drawings closely. Room views show the intended look; exact furniture, finishes and window positions will differ.</figcaption></figure>
+    </div>
+  </section>
+
+  <div class="head"><div class="eyebrow">Explore it yourself</div><h2>Interactive model</h2><p>A simple block model at true sizes. Turn it, lift the first floor off, or tap a room in the lists below to fly to it.</p></div>
+
+  <div class="viewer">
+    <div class="bar">
+      <span class="lbl">Show</span>
+      <div class="seg" role="group" aria-label="Floors">
+        <button type="button" id="f-both" aria-pressed="true">Both floors</button>
+        <button type="button" id="f-g" aria-pressed="false">Ground</button>
+        <button type="button" id="f-1" aria-pressed="false">First</button>
+      </div>
+      <label class="tog"><input type="checkbox" id="t-cut" checked> Cut walls</label>
+      <label class="tog"><input type="checkbox" id="t-lift"> Lift first floor</label>
+      <label class="tog"><input type="checkbox" id="t-roof"> Roof</label>
+      <label class="tog"><input type="checkbox" id="t-lab" checked> Labels</label>
+      <label class="tog"><input type="checkbox" id="t-furn" checked> Furniture</label>
+      <span class="lbl">View</span>
+      <div class="seg" role="group" aria-label="Camera">
+        <button type="button" id="c-front" aria-pressed="false">Road side</button>
+        <button type="button" id="c-top" aria-pressed="false">Top</button>
+        <button type="button" id="c-rear" aria-pressed="false">Rear corner</button>
+      </div>
+    </div>
+    <div id="stage"><div class="hint">Drag to turn · scroll to zoom · right-drag to pan · tap a room in the list to fly to it</div></div>
+    <div class="legend">
+      <span><i style="background:#efe3cc"></i>Living / drawing</span>
+      <span><i style="background:#d6e1ee"></i>Bedroom</span>
+      <span><i style="background:#f1dcb2"></i>Kitchen</span>
+      <span><i style="background:#cbe6e1"></i>Toilet</span>
+      <span><i style="background:#a9c79a"></i>Cut-out / garden</span>
+      <span><i style="background:#d9d7d0"></i>Porch / verandah / stair</span>
+      <span><i style="background:#8a5a33"></i>Wardrobe / shelves</span>
+    </div>
+  </div>
+
+  <div class="rooms">
+    <div class="card"><h2>Ground floor</h2><table><thead><tr><th>Room</th><th>Size on drawing</th></tr></thead><tbody id="list-g"></tbody></table></div>
+    <div class="card"><h2>First floor</h2><table><thead><tr><th>Room</th><th>Size on drawing</th></tr></thead><tbody id="list-1"></tbody></table></div>
+  </div>
+
+  <p class="note">Built by reading room sizes off the PDF drawings, so positions are accurate to about 6 inches. Doors and windows are not modelled, and wall thickness is simplified. Floor height is taken as 10′, with a 1′-6″ plinth. Front of the plot (gate, porch) faces the camera in the Road side view. VDA currently lists this plot as Green Belt, so treat the model as a design aid, not an approved plan.</p>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function(){
+const stage=document.getElementById('stage');
+if(!window.THREE||!THREE.OrbitControls){stage.insertAdjacentHTML('beforeend','<div class="err">The 3D library did not load. Check your connection and reload the page.</div>');return;}
+
+// ---------- data: plan coords in feet. x = 0 (left) → 39 (right) as drawn; y = 0 (front/gate) → 60 (rear) ----------
+const C={live:0xefe3cc,bed:0xd6e1ee,kit:0xf1dcb2,wet:0xcbe6e1,void:0xa9c79a,green:0xa9c79a,porch:0xd9d7d0,ver:0xe6e0d2,stair:0xd2d4d0,bal:0xe2e6e0,hall:0xe9e4d8};
+const GROUND=[
+  {n:'Kitchen',s:"13′-0″ × 9′-0″",t:'kit',x:0,y:50,w:14,d:10},
+  {n:'Cut-out',s:"3′-0″ wide",t:'void',x:14,y:54,w:3.5,d:6},
+  {n:'Toilet',s:"8′-4½″ × 5′-0″",t:'wet',x:17.5,y:54.5,w:9,d:5.5},
+  {n:'Master bedroom',s:"12′-0″ × 15′-0″",t:'bed',x:26.5,y:44.5,w:12.5,d:15.5},
+  {n:'Living / dining',s:"11′-9″ × 16′-0″",t:'live',x:14,y:38,w:12.5,d:16},
+  {n:'Bedroom',s:"13′-0″ × 12′-0″",t:'bed',x:0,y:38,w:14,d:12},
+  {n:'Toilet',s:"9′-1½″ × 6′-0″",t:'wet',x:26.5,y:38,w:9.8,d:6.5},
+  {n:'Cut-out',s:"2′-6″ wide",t:'void',x:36.3,y:38,w:2.7,d:6.5},
+  {n:'Verandah',s:"≈25′ × 10′-8″",t:'ver',x:0,y:27,w:25,d:11,open:true},
+  {n:'Stair',s:"10′-8½″ run",t:'stair',x:25,y:27,w:14,d:11,open:true},
+  {n:'Porch / parking',s:"33′-7½″ × 22′-9½″",t:'porch',x:3,y:0,w:36,d:27,open:true},
+  {n:'Garden strip',s:"2′-6″ wide",t:'green',x:0,y:0,w:3,d:27,open:true,nolabel:true},
+];
+const FIRST=[
+  {n:'Kitchen',s:"13′-0″ × 9′-0″",t:'kit',x:0,y:50,w:14,d:10},
+  {n:'Cut-out',s:"3′-0″ wide",t:'void',x:14,y:54,w:3.5,d:6},
+  {n:'Toilet',s:"8′-4½″ × 5′-0″",t:'wet',x:17.5,y:54.5,w:9,d:5.5},
+  {n:'Master bedroom',s:"12′-0″ × 15′-0″",t:'bed',x:26.5,y:44.5,w:12.5,d:15.5},
+  {n:'Living / dining',s:"11′-9″ × 16′-0″",t:'live',x:14,y:38,w:12.5,d:16},
+  {n:'Bedroom',s:"13′-0″ × 12′-0″",t:'bed',x:0,y:38,w:14,d:12},
+  {n:'Toilet',s:"9′-1½″ × 6′-0″",t:'wet',x:26.5,y:38,w:9.5,d:6.5},
+  {n:'Cut-out',s:"2′-6″ wide",t:'void',x:36,y:38,w:3,d:6.5},
+  {n:'Stair',s:"dog-leg",t:'stair',x:25,y:27,w:14,d:11,open:true},
+  {n:'Landing / passage',s:"≈5′ wide",t:'hall',x:18,y:15,w:7,d:23,open:true},
+  {n:'Drawing room',s:"13′-7″ × 15′-8″",t:'live',x:4,y:22,w:14,d:16},
+  {n:'Toilet',s:"12′-2″ × 5′-0″",t:'wet',x:25,y:22,w:10,d:5},
+  {n:'Cut-out',s:"3′-0″ wide",t:'void',x:35,y:22,w:4,d:5},
+  {n:'Bedroom (front left)',s:"13′-7″ × 16′-8″",t:'bed',x:4,y:4.5,w:14,d:17.5},
+  {n:'Toilet',s:"5′-0″ × 10′-0″",t:'wet',x:18,y:4.5,w:5.5,d:10.5},
+  {n:'Bedroom (front right)',s:"14′-7″ × 14′-4″",t:'bed',x:23.5,y:4.5,w:15.5,d:17.5},
+  {n:'Side balcony',s:"4′-0″ wide",t:'bal',x:0,y:4.5,w:4,d:33.5,open:true,rail:'x0'},
+  {n:'Front balcony',s:"4′-0″ wide",t:'bal',x:4,y:0,w:35,d:4.5,open:true,rail:'y0'},
+];
+// furniture: kind, x,y,w,d,h (feet). kinds: bed, sofa, table, counter, ward (wardrobe/shelves), car, bike, wc
+const FURN_G=[
+  ['counter',0.3,58,13.4,1.8,3],['counter',0.3,50.5,1.8,7.5,3],['ward',0.3,58.4,13.4,1.4,2.2,5],
+  ['table',17.2,46.5,6,3.5,2.5],['sofa',14.4,39,2.6,7,2.6],['sofa',17.5,38.4,6,2.4,2.6],
+  ['bed',1,41,6.5,6.5,1.8],['ward',11.8,39.5,2,6,7],
+  ['bed',31.5,50,6.5,6.5,1.8],['ward',26.8,46,2,6,7],
+  ['wc',21,57.5,1.4,2,1.4],['wc',33,40,1.4,2,1.4],
+  ['car',9,6,6,14,0],['car',17,6,6,14,0],['bike',27,8,1.5,6,0],
+];
+const FURN_F=[
+  ['counter',0.3,58,13.4,1.8,3],['counter',0.3,50.5,1.8,7.5,3],['ward',0.3,58.4,13.4,1.4,2.2,5],
+  ['table',17.2,46.5,6,3.5,2.5],['sofa',14.4,39,2.6,7,2.6],
+  ['bed',1,41,6.5,6.5,1.8],['ward',11.8,39.5,2,6,7],
+  ['bed',31.5,50,6.5,6.5,1.8],['ward',26.8,46,2,6,7],
+  ['sofa',5.5,22.4,11,2.6,2.6],['sofa',4.4,26,2.6,7,2.6],['sofa',15,26,2.6,7,2.6],['table',8.5,27.5,5,3,1.4],['ward',6,36,9,1.6,7],
+  ['bed',6.5,8,6.5,6.5,1.8],['ward',15.8,6,2,6.5,7],
+  ['bed',29.5,8,6.5,6.5,1.8],['ward',24,5,2,6.5,7],
+  ['wc',20,6,1.4,2,1.4],['wc',30,25,1.4,2,1.4],['wc',21,57.5,1.4,2,1.4],['wc',33,40,1.4,2,1.4],
+];
+
+// ---------- three.js setup ----------
+const PL=1.5, H=10, SLAB=0.5, LIFT=14;
+const scene=new THREE.Scene();
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+stage.prepend(renderer.domElement);
+const camera=new THREE.PerspectiveCamera(40,1,0.5,800);
+const controls=new THREE.OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true; controls.maxPolarAngle=Math.PI*0.495; controls.minDistance=12; controls.maxDistance=260;
+
+scene.add(new THREE.HemisphereLight(0xffffff,0x8a8f86,0.75));
+const sun=new THREE.DirectionalLight(0xffffff,0.8); sun.position.set(-40,90,60); sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048); sun.shadow.bias=-0.0008; sun.shadow.normalBias=0.06; Object.assign(sun.shadow.camera,{left:-60,right:60,top:60,bottom:-60,near:1,far:300});
+sun.target.position.set(19.5,0,-30); scene.add(sun,sun.target);
+
+function themeBg(){ const c=getComputedStyle(document.documentElement).getPropertyValue('--stage').trim()||'#e7ebe8'; scene.background=new THREE.Color(c); }
+themeBg(); try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',themeBg);}catch(e){}
+new MutationObserver(themeBg).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:0.9,metalness:0});
+const M={wall:mat(0xf3f4f1),ext:mat(0xece9e2),wood:mat(0x8a5a33),soft:mat(0x9fb0bf),bedsheet:mat(0xf5f5f2),dark:mat(0x3c4650),steel:mat(0xb8bec4),rail:new THREE.MeshStandardMaterial({color:0x9fd0e6,transparent:true,opacity:0.35,roughness:0.1}),ground:mat(0xc9c6bb),plot:mat(0xb9b5a8),slab:mat(0xdedfdb)};
+// plan (x,y) → world (x, -y) so the front (y=0) faces +z
+function box(w,h,d,material,x,y0,z,parent){ const g=new THREE.BoxGeometry(w,h,d); g.translate(0,h/2,0); const m=new THREE.Mesh(g,material); m.position.set(x,y0,z); m.castShadow=true; m.receiveShadow=true; parent.add(m); return m; }
+function planBox(x,y,w,d,h,material,base,parent){ return box(w,h,d,material,x+w/2,base,-(y+d/2),parent); }
+
+// site
+const site=new THREE.Group(); scene.add(site);
+{const gm=planBox(-30,-25,99,110,0.01,M.ground,-0.3,site); gm.castShadow=false;}
+planBox(0,0,39,60,PL,M.plot,0,site);
+// road
+planBox(-30,-20,99,19.5,0.05,mat(0xb3a58a),0,site);
+// boundary wall (front with 15′ gate), sides and rear
+[[0,0,0.6,60],[38.4,0,0.6,60],[0,59.4,39,0.6],[0,0,13,0.6],[28,0,11,0.6]].forEach(([x,y,w,d])=>planBox(x,y,w,d,4,M.ext,PL,site));
+
+const floors={g:new THREE.Group(),f:new THREE.Group()}; scene.add(floors.g,floors.f);
+const walls={g:[],f:[]}, labels={g:[],f:[]}, furn={g:new THREE.Group(),f:new THREE.Group()}, roof=new THREE.Group();
+floors.g.add(furn.g); floors.f.add(furn.f); floors.f.add(roof);
+
+function label(text,sub){
+  const cv=document.createElement('canvas'); cv.width=512; cv.height=150; const g=cv.getContext('2d');
+  g.fillStyle='rgba(255,255,255,0.88)'; g.strokeStyle='rgba(29,42,51,0.35)'; g.lineWidth=3;
+  const r=18; g.beginPath(); g.moveTo(r,4); g.arcTo(508,4,508,146,r); g.arcTo(508,146,4,146,r); g.arcTo(4,146,4,4,r); g.arcTo(4,4,508,4,r); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle='#1d2a33'; g.textAlign='center'; g.font='600 50px "Instrument Sans", system-ui, sans-serif'; g.fillText(text,256,68,480);
+  g.fillStyle='#56646d'; g.font='500 38px "JetBrains Mono", ui-monospace, monospace'; g.fillText(sub,256,118,480);
+  const tx=new THREE.CanvasTexture(cv); tx.anisotropy=4;
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,depthTest:false,transparent:true})); sp.scale.set(9,2.6,1); sp.renderOrder=10; return sp;
+}
+
+function buildFloor(rooms,key,base){
+  const grp=floors[key];
+  rooms.forEach(r=>{
+    const floorMat = r.t==='void' ? (key==='g'?M.void||mat(C.void):null) : mat(C[r.t]);
+    if(r.t==='void' && key==='g') planBox(r.x,r.y,r.w,r.d,0.6,mat(C.green),base,grp);
+    else if(r.t!=='void') planBox(r.x,r.y,r.w,r.d,key==='g'?0.08:SLAB,floorMat,key==='g'?base:base-SLAB,grp);
+    if(!r.open){
+      const t=0.25, h=H;
+      [[r.x,r.y,r.w,t],[r.x,r.y+r.d-t,r.w,t],[r.x,r.y,t,r.d],[r.x+r.w-t,r.y,t,r.d]].forEach(([x,y,w,d])=>{
+        walls[key].push(planBox(x,y,w,d,h,r.t==='void'?M.ext:M.wall,base,grp));
+      });
+    }
+    if(r.rail){
+      const rl = r.rail==='x0' ? [r.x,r.y,0.2,r.d] : [r.x,r.y,r.w,0.2];
+      planBox(rl[0],rl[1],rl[2],rl[3],3.5,M.rail,base,grp);
+    }
+    if(!r.nolabel){ const sp=label(r.n,r.s); sp.position.set(r.x+r.w/2,base+4.2,-(r.y+r.d/2)); grp.add(sp); labels[key].push(sp); r._c=[r.x+r.w/2,base,-(r.y+r.d/2)]; r._key=key; }
+  });
+}
+buildFloor(GROUND,'g',PL);
+const F1=PL+H+SLAB;
+buildFloor(FIRST,'f',F1);
+
+// porch columns under the first floor
+[[3,0],[3,13],[3,26.5],[38.4,0],[38.4,13],[38.4,26.5],[18,0],[18,13]].forEach(([x,y])=>planBox(x,y,0.75,0.75,H,M.ext,PL,floors.g));
+
+// stairs: two flights per floor, each rising 5′-3″
+function stair(base,grp){
+  const n=9, rise=(H+SLAB)/(2*n), tread=0.85;
+  for(let i=0;i<n;i++) planBox(29,27.6+i*tread,4,tread,(i+1)*rise,M.slab,base,grp);
+  planBox(29,27.6+n*tread,10,38-27.6-n*tread-0.2,n*rise,M.slab,base,grp);
+  for(let i=0;i<n;i++) planBox(34.6,27.6+(n-1-i)*tread,4,tread,(n+i+1)*rise,M.slab,base,grp);
+}
+stair(PL,floors.g); stair(F1,floors.f);
+
+// roof slab and parapet over the first floor
+const RB=F1+H;
+FIRST.filter(r=>!['void','bal'].includes(r.t)).forEach(r=>planBox(r.x,r.y,r.w,r.d,SLAB,M.slab,RB,roof));
+[[38.4,4.5,0.6,55.5],[0,59.4,39,0.6],[0,38,0.6,22],[4,4.5,0.6,33.5],[4,4.5,35,0.6]].forEach(([x,y,w,d])=>planBox(x,y,w,d,3.5,M.ext,RB+SLAB,roof));
+planBox(25,27,14,11,9,M.ext,RB+SLAB,roof); // mumty over the stair
+
+// furniture
+function furniture(list,base,grp){
+  list.forEach(([k,x,y,w,d,h,lift])=>{
+    if(k==='bed'){ planBox(x,y,w,d,h,M.wood,base,grp); planBox(x+0.2,y+0.2,w-0.4,d-1.2,0.5,M.bedsheet,base+h,grp); planBox(x,y+d-0.4,w,0.4,3.2,M.wood,base,grp); }
+    else if(k==='sofa'){ planBox(x,y,w,d,1.4,M.soft,base,grp); const back = w>d ? [x,y,w,0.6] : [x,y,0.6,d]; planBox(back[0],back[1],back[2],back[3],h,M.soft,base,grp); }
+    else if(k==='table'){ planBox(x,y,w,d,h,M.wood,base,grp); }
+    else if(k==='counter'){ planBox(x,y,w,d,h,mat(0x9a9f9a),base,grp); }
+    else if(k==='ward'){ planBox(x,y,w,d,h,M.wood,base+(lift||0),grp); }
+    else if(k==='wc'){ planBox(x,y,w,d,h,M.bedsheet,base,grp); }
+    else if(k==='bike'){ planBox(x,y,w,d,3,M.dark,base,grp); }
+    else if(k==='car'){ planBox(x,y,w,d,2.3,M.steel,base+0.7,grp); planBox(x+0.4,y+3.5,w-0.8,6.5,1.9,mat(0x6f8fa6),base+3,grp);
+      [[x-0.1,y+2],[x+w-0.6,y+2],[x-0.1,y+d-3],[x+w-0.6,y+d-3]].forEach(([wx,wy])=>planBox(wx,wy,0.7,2,1.4,M.dark,base,grp)); }
+  });
+}
+furniture(FURN_G,PL+0.08,furn.g); furniture(FURN_F,F1,furn.f);
+
+// ---------- state + controls ----------
+const S={show:'both',cut:true,lift:false,roof:false,lab:true,furn:true};
+function apply(){
+  floors.g.visible = S.show!=='f';
+  floors.f.visible = S.show!=='g';
+  floors.f.position.y = (S.lift && S.show==='both') ? LIFT : 0;
+  const k = S.cut ? 0.32 : 1;
+  ['g','f'].forEach(f=>{ walls[f].forEach(w=>w.scale.y=k); labels[f].forEach(l=>l.visible=S.lab && (f==='f' || S.show==='g' || S.lift)); furn[f].visible=S.furn; });
+  roof.visible = S.roof && !S.cut;
+  document.getElementById('t-roof').disabled = S.cut;
+  [['f-both','both'],['f-g','g'],['f-1','f']].forEach(([id,v])=>document.getElementById(id).setAttribute('aria-pressed',S.show===v));
+  try{localStorage.setItem('h3d',JSON.stringify(S))}catch(e){}
+}
+try{ Object.assign(S,JSON.parse(localStorage.getItem('h3d')||'{}')); }catch(e){}
+document.getElementById('t-cut').checked=S.cut; document.getElementById('t-lift').checked=S.lift; document.getElementById('t-roof').checked=S.roof; document.getElementById('t-lab').checked=S.lab; document.getElementById('t-furn').checked=S.furn;
+document.getElementById('f-both').onclick=()=>{S.show='both';apply();};
+document.getElementById('f-g').onclick=()=>{S.show='g';apply();};
+document.getElementById('f-1').onclick=()=>{S.show='f';apply();};
+[['t-cut','cut'],['t-lift','lift'],['t-roof','roof'],['t-lab','lab'],['t-furn','furn']].forEach(([id,k])=>document.getElementById(id).addEventListener('change',e=>{S[k]=e.target.checked;apply();}));
+
+// camera animation
+let anim=null;
+function fly(pos,target){ anim={p0:camera.position.clone(),t0:controls.target.clone(),p1:new THREE.Vector3(...pos),t1:new THREE.Vector3(...target),s:performance.now()}; }
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const VIEWS={front:[[19.5,48,34],[19.5,4,-28]],top:[[19.5,118,-29.9],[19.5,0,-30]],rear:[[72,58,-98],[19.5,4,-30]]};
+['front','top','rear'].forEach(v=>document.getElementById('c-'+v).onclick=()=>fly(...VIEWS[v]));
+camera.position.set(...VIEWS.front[0]); controls.target.set(...VIEWS.front[1]);
+
+// room lists
+function list(rooms,id,key){
+  const tb=document.getElementById(id);
+  rooms.filter(r=>!r.nolabel).forEach(r=>{
+    const tr=document.createElement('tr'); tr.className='go'; tr.tabIndex=0;
+    tr.innerHTML=`<td>${r.n}</td><td class="m">${r.s}</td>`;
+    const go=()=>{ if(key==='g'&&S.show==='f'){S.show='g';} if(key==='f'&&S.show==='g'){S.show='f';} if(key==='g'&&S.show==='both'&&!S.lift){S.show='g';} apply();
+      const [cx,cy,cz]=r._c; const yo=(key==='f'&&S.lift&&S.show==='both')?LIFT:0;
+      fly([cx+14,cy+yo+26,cz+22],[cx,cy+yo+1,cz]); stage.scrollIntoView({behavior:reduce?'auto':'smooth',block:'center'}); };
+    tr.onclick=go; tr.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){e.preventDefault();go();} };
+    tb.appendChild(tr);
+  });
+}
+list(GROUND,'list-g','g'); list(FIRST,'list-1','f');
+
+function resize(){ const w=stage.clientWidth,h=stage.clientHeight; renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); }
+new ResizeObserver(resize).observe(stage); resize();
+apply();
+(function loop(now){
+  requestAnimationFrame(loop);
+  if(anim){ const t=reduce?1:Math.min(1,(now-anim.s)/900), e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+    camera.position.lerpVectors(anim.p0,anim.p1,e); controls.target.lerpVectors(anim.t0,anim.t1,e); if(t>=1) anim=null; }
+  controls.update(); renderer.render(scene,camera);
+})(performance.now());
+})();
+</script>
+</body>
+</html>
